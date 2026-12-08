@@ -1754,9 +1754,9 @@ const generators = {
     fractions(lv) {
         // every level mixes several question kinds, from recognising a fraction up to mixed numbers
         const kinds = {
-            1: ['shade', 'parts', 'unitOf'],
-            2: ['compare', 'equiv', 'addSub', 'line'],
-            3: ['partOf', 'compareDiff', 'whole', 'mixed', 'rest']
+            1: ['shade', 'parts', 'unitOf', 'vsOne'],
+            2: ['compare', 'equiv', 'addSub', 'line', 'vsHalf', 'pies', 'toWhole'],
+            3: ['partOf', 'compareDiff', 'compareBench', 'reason', 'whole', 'mixed', 'toImproper', 'rest']
         }[lv];
         const kind = pick(kinds);
         const barHint = (n, d) => fracBarSvg(n, d, 200);
@@ -1790,22 +1790,25 @@ const generators = {
             };
         }
         if (kind === 'unitOf') {
-            const d = pick([2, 3, 4]), k = randInt(2, 6), total = d * k;
+            const d = pick([2, 3, 4]), k = randInt(2, 5), total = d * k;
             const word = { 2: 'חֲצִי', 3: 'שְׁלִישׁ', 4: 'רֶבַע' }[d];
+            const shape = pick(OBJ_SHAPES);
             return {
-                question: `לַסּוֹכֶנֶת יֵשׁ ${total} כּוֹכְבֵי אֵנֶרְגִּיָה. ${word} מֵהֶם זוֹהֲרִים בְּזָהָב. כַּמָּה כּוֹכָבִים זוֹהֲרִים?`,
-                math: [frac(1, d), 'מִתּוֹךְ', total, '=', BLANK], mathRtl: true,
+                question: `${word} (1/${d}) מִ-${total} הַ${shape.he} זוֹהֲרִים בְּזָהָב. כַּמָּה ${shape.he} זוֹהֲרִים?`,
+                svg: objectsSvg(total, shape.key),
                 spoken: `כַּמָּה זֶה ${word} מִתּוֹךְ ${total}?`,
                 type: 'input', answer: k,
-                hint: `💡 <strong>${word} = לְחַלֵּק לְ-${d} קְבוּצוֹת שָׁווֹת</strong> וְלָקַחַת קְבוּצָה אַחַת.<br>${L(`${total} : ${d} = ?`)}`,
+                hint: `💡 <strong>${word} = לְחַלֵּק לְ-${d} קְבוּצוֹת שָׁווֹת</strong> וְלָקַחַת קְבוּצָה אַחַת.<br>${L(`${total} : ${d} = ?`)}<br>${objectsSvg(total, shape.key, d, 1)}`,
                 solution: [L(`${total} : ${d} = ${k}`), `${word} מִתּוֹךְ ${L(total)} הוּא ${L(k)}.`],
                 diagnose: v => (v === total - k && total - k !== k) ? `זֶה מָה שֶׁנִּשְׁאַר. כַּמָּה יֵשׁ בִּקְבוּצָה <strong>אַחַת</strong>?` : null
             };
         }
         if (kind === 'compare') {
             let n1, d1, n2, d2;
-            if (Math.random() < 0.6) { d1 = d2 = pick([5, 6, 7, 8, 9, 10]); n1 = randInt(1, d1 - 1); n2 = randInt(1, d1 - 1); }
-            else { n1 = n2 = 1; d1 = randInt(2, 9); do { d2 = randInt(2, 9); } while (d2 === d1); }
+            const r = Math.random();
+            if (r < 0.45) { d1 = d2 = pick([5, 6, 7, 8, 9, 10]); n1 = randInt(1, d1 - 1); n2 = randInt(1, d1 - 1); }
+            else if (r < 0.75) { n1 = n2 = 1; d1 = randInt(2, 12); do { d2 = randInt(2, 12); } while (d2 === d1); }
+            else { n1 = n2 = randInt(2, 6); d1 = randInt(n1 + 1, 12); do { d2 = randInt(n1 + 1, 12); } while (d2 === d1); }
             const v1 = n1 / d1, v2 = n2 / d2;
             const ans = v1 > v2 ? '>' : v1 < v2 ? '<' : '=';
             const same = d1 === d2;
@@ -1816,8 +1819,9 @@ const generators = {
                 type: 'options', optionsLtr: true, options: ['>', '<', '='], answer: ans,
                 hint: same
                     ? `💡 <strong>אוֹתוֹ מְכַנֶּה:</strong><br>הַחֲלָקִים בְּאוֹתוֹ גֹּדֶל, אָז מִי שֶׁיֵּשׁ לוֹ יוֹתֵר חֲלָקִים (מוֹנֶה גָּדוֹל יוֹתֵר) – גָּדוֹל יוֹתֵר.<br>${barHint(n1, d1)}<br>${barHint(n2, d2)}`
-                    : `💡 <strong>אוֹתוֹ מוֹנֶה (1):</strong><br>כְּכָל שֶׁמְּחַלְּקִים פִּיצָה לְיוֹתֵר חֲלָקִים – כָּל חֵלֶק <strong>קָטָן</strong> יוֹתֵר!<br>${barHint(n1, d1)}<br>${barHint(n2, d2)}`,
-                solution: [same ? `${L(n1)} חֲלָקִים לְעֻמַּת ${L(n2)} חֲלָקִים מֵאוֹתוֹ גֹּדֶל.` : `חֵלֶק מִתּוֹךְ ${L(d1)} לְעֻמַּת חֵלֶק מִתּוֹךְ ${L(d2)}.`, L(`${n1}/${d1} ${ans} ${n2}/${d2}`)]
+                    : `💡 <strong>אוֹתוֹ מוֹנֶה (${n1}):</strong><br>כְּכָל שֶׁמְּחַלְּקִים פִּיצָה לְיוֹתֵר חֲלָקִים – כָּל חֵלֶק <strong>קָטָן</strong> יוֹתֵר! לוֹקְחִים אוֹתוֹ מִסְפַּר חֲלָקִים, אָז הַמְּכַנֶּה הַ<strong>קָּטָן</strong> נוֹתֵן שֶׁבֶר גָּדוֹל יוֹתֵר.<br>${barHint(n1, d1)}<br>${barHint(n2, d2)}`,
+                solution: [same ? `${L(n1)} חֲלָקִים לְעֻמַּת ${L(n2)} חֲלָקִים מֵאוֹתוֹ גֹּדֶל.` : `${L(n1)} חֲלָקִים מִתּוֹךְ ${L(d1)} לְעֻמַּת ${L(n1)} חֲלָקִים מִתּוֹךְ ${L(d2)} – הַחֲלָקִים שֶׁל ${L(Math.min(d1, d2))} גְּדוֹלִים יוֹתֵר.`, L(`${n1}/${d1} ${ans} ${n2}/${d2}`)],
+                diagnose: v => (!same && v === (d1 > d2 ? '>' : '<')) ? 'מְכַנֶּה גָּדוֹל יוֹתֵר = חֲלָקִים <strong>קְטַנִּים</strong> יוֹתֵר. דַּמְיְנִי פִּיצָה שֶׁמְּחֻלֶּקֶת לְהַרְבֵּה חֲלָקִים.' : null
             };
         }
         if (kind === 'equiv') {
@@ -1899,7 +1903,7 @@ const generators = {
                 math: [frac(a, d), '=', w, frac(BLANK, d)],
                 spoken: `${a} חֲלָקִים מִתּוֹךְ ${d} שָׁוֶה ${w} שְׁלֵמִים וְעוֹד כַּמָּה חֲלָקִים מִתּוֹךְ ${d}?`,
                 type: 'input', answer: r,
-                hint: `💡 <strong>${L(`${d}/${d}`)} = שָׁלֵם אֶחָד.</strong><br>כַּמָּה פְּעָמִים ${L(d)} נִכְנָס בְּ-${L(a)}? וּמָה נִשְׁאָר?`,
+                hint: `💡 <strong>${L(`${d}/${d}`)} = שָׁלֵם אֶחָד.</strong><br>כַּמָּה פְּעָמִים ${L(d)} נִכְנָס בְּ-${L(a)}? וּמָה נִשְׁאָר?<br>${piesSvg(a, d)}`,
                 solution: [L(`${w} × ${d} = ${w * d}`), L(`${a} − ${w * d} = ${r}`), `לָכֵן ${L(`${a}/${d}`)} = ${L(w)} שְׁלֵמִים וְ-${L(`${r}/${d}`)}`],
                 diagnose: v => v === a - d && w === 2 ? `שֵׁם כָּתוּב ${w} שְׁלֵמִים – צָרִיךְ לְהוֹרִיד ${L(d)} פַּעֲמַיִם.` : null
             };
@@ -1916,14 +1920,159 @@ const generators = {
                 diagnose: v => (v === n && d - n !== n) ? 'זֶה הַחֵלֶק שֶׁ<strong>אָכְלָה</strong>. כַּמָּה <strong>נִשְׁאַר</strong>?' : null
             };
         }
+        if (kind === 'vsOne' || kind === 'vsHalf') {
+            // p. 135, 10ג: smaller / equal / bigger than 1   ·   10ב: smaller / equal / bigger than ½
+            const half = kind === 'vsHalf';
+            const cat = pick(['small', 'small', 'big', 'big', 'equal']);
+            let n, d;
+            if (half) {
+                d = randInt(3, 12);
+                if (cat === 'equal') { d = 2 * randInt(2, 6); n = d / 2; }
+                else if (cat === 'small') n = randInt(1, Math.ceil(d / 2) - 1);
+                else n = randInt(Math.floor(d / 2) + 1, d - 1);
+            } else {
+                d = randInt(2, 12);
+                if (cat === 'equal') n = d;
+                else if (cat === 'small') n = randInt(1, d - 1);
+                else n = randInt(d + 1, d * 2);
+            }
+            const ref = half ? 'מֵחֲצִי' : 'מִ-1', refEq = half ? 'לַחֲצִי' : 'לְ-1';
+            const opts = [`קָטָן ${ref}`, `שָׁוֶה ${refEq}`, `גָּדוֹל ${ref}`];
+            const ans = opts[{ small: 0, equal: 1, big: 2 }[cat]];
+            return {
+                question: `הַשֶּׁבֶר שֶׁלְּפָנַיִךְ – ${half ? 'קָטָן מֵחֲצִי, שָׁוֶה לַחֲצִי אוֹ גָּדוֹל מֵחֲצִי' : 'קָטָן מִ-1, שָׁוֶה לְ-1 אוֹ גָּדוֹל מִ-1'}?`,
+                math: [frac(n, d)],
+                spoken: `${n} חֲלָקִים מִתּוֹךְ ${d}. ${half ? 'קָטָן, שָׁוֶה אוֹ גָּדוֹל מֵחֲצִי' : 'קָטָן, שָׁוֶה אוֹ גָּדוֹל מֵאֶחָד'}?`,
+                type: 'options', options: opts, answer: ans,
+                hint: half
+                    ? `💡 <strong>חֲצִי מִתּוֹךְ ${L(d)} חֲלָקִים</strong> זֶה ${halfTxt(d)} חֲלָקִים.<br>טְרִיק: כִּפְלִי אֶת הַמּוֹנֶה בְּ-2 (${L(`${n} × 2 = ${2 * n}`)}) וְהַשְׁוִי לַמְּכַנֶּה (${L(d)}).<br>${fracBarSvg(n, d, 220)}`
+                    : `💡 <strong>שָׁלֵם = מוֹנֶה שָׁוֶה לַמְּכַנֶּה</strong> (${L(`${d}/${d} = 1`)}).<br>הַשְׁוִי: מוֹנֶה ${L(n)} לְעֻמַּת מְכַנֶּה ${L(d)}. יֵשׁ <strong>יוֹתֵר</strong> חֲלָקִים מִשָּׁלֵם? פָּחוֹת?<br>${piesSvg(n, d)}`,
+                solution: half
+                    ? [L(`${n} × 2 = ${2 * n}`), `${L(2 * n)} ${2 * n < d ? 'קָטָן מֵ' : 2 * n > d ? 'גָּדוֹל מֵ' : 'שָׁוֶה לְ'}-${L(d)}, לָכֵן הַשֶּׁבֶר ${ans}.`]
+                    : [`מוֹנֶה ${L(n)}, מְכַנֶּה ${L(d)}.`, `${n < d ? 'הַמּוֹנֶה קָטָן מֵהַמְּכַנֶּה' : n > d ? 'הַמּוֹנֶה גָּדוֹל מֵהַמְּכַנֶּה' : 'הַמּוֹנֶה שָׁוֶה לַמְּכַנֶּה'} – לָכֵן הַשֶּׁבֶר ${ans}.`],
+                diagnose: v => (!half && cat === 'big' && v === opts[0]) ? 'שִׂימִי לֵב: הַמּוֹנֶה <strong>גָּדוֹל</strong> מֵהַמְּכַנֶּה – יֵשׁ כָּאן יוֹתֵר חֲלָקִים מִשָּׁלֵם אֶחָד!'
+                    : (!half && cat === 'small' && v === opts[2]) ? 'הַמּוֹנֶה קָטָן מֵהַמְּכַנֶּה – עוֹד לֹא הִגַּעְנוּ לְשָׁלֵם.'
+                    : (half && v !== ans) ? `חֲצִי מִתּוֹךְ ${L(d)} זֶה ${halfTxt(d)}. הַאִם ${L(n)} יוֹתֵר אוֹ פָּחוֹת?` : null
+            };
+        }
+        if (kind === 'pies') {
+            // p. 140: every circle is a whole – which fraction is coloured?
+            const d = pick([2, 3, 4, 5, 6, 8]), n = randInt(d + 1, 2 * d);
+            return {
+                question: 'כָּל עִגּוּל הוּא שָׁלֵם. אֵיזֶה שֶׁבֶר צָבוּעַ? הַשְׁלִימִי אֶת הַמּוֹנֶה:',
+                svg: piesSvg(n, d, true),
+                spoken: `כָּל עִגּוּל מְחֻלָּק לְ-${d} חֲלָקִים. כַּמָּה חֲלָקִים צְבוּעִים בְּסַךְ הַכֹּל?`,
+                type: 'input', answer: n,
+                hint: `💡 כָּל עִגּוּל מְחֻלָּק לְ-${L(d)} חֲלָקִים – זֶה הַמְּכַנֶּה.<br>סִפְרִי אֶת <strong>כָּל</strong> הַחֲלָקִים הַצְּבוּעִים, בְּכָל הָעִגּוּלִים יַחַד.`,
+                solution: [`עִגּוּל מָלֵא = ${L(d)} חֲלָקִים, וְעוֹד ${L(n - d)} בָּעִגּוּל הַשֵּׁנִי.`, L(`${d} + ${n - d} = ${n}`), `הַשֶּׁבֶר: ${L(`${n}/${d}`)}`],
+                diagnose: v => v === n - d ? 'סָפַרְתְּ רַק אֶת הָעִגּוּל הַשֵּׁנִי. גַּם הָעִגּוּל הַמָּלֵא נִסְפָּר!' : v === d ? 'זֶה הַמְּכַנֶּה. כַּמָּה חֲלָקִים <strong>צְבוּעִים</strong>?' : null
+            };
+        }
+        if (kind === 'toWhole') {
+            // p. 140: 6/2 = 3, 10/5 = 2
+            const d = randInt(2, 6), w = randInt(2, 5), n = w * d;
+            return {
+                question: 'הַשֶּׁבֶר הַזֶּה שָׁוֶה לְמִסְפָּר שָׁלֵם. אֵיזֶה?',
+                math: [frac(n, d), '=', BLANK],
+                spoken: `${n} חֲלָקִים מִתּוֹךְ ${d} שָׁוֶה לְכַמָּה שְׁלֵמִים?`,
+                type: 'input', answer: w,
+                hint: `💡 כָּל ${L(d)} חֲלָקִים = שָׁלֵם אֶחָד.<br>כַּמָּה פְּעָמִים ${L(d)} נִכְנָס בְּ-${L(n)}?<br>${piesSvg(n, d)}`,
+                solution: [L(`${n} : ${d} = ${w}`), `${L(`${n}/${d}`)} = ${L(w)} שְׁלֵמִים`],
+                diagnose: v => v === n ? `${L(n)} זֶה מִסְפַּר הַחֲלָקִים. כַּמָּה <strong>שְׁלֵמִים</strong> הֵם יוֹצְרִים?` : null
+            };
+        }
+        if (kind === 'toImproper') {
+            // p. 140: 1 3/8 = 11/8
+            const d = randInt(2, 8), w = randInt(1, 3), r = randInt(1, d - 1), n = w * d + r;
+            return {
+                question: 'הַפְכִי אֶת הַמִּסְפָּר הַמְּעֹרָב לְשֶׁבֶר:',
+                math: [w, frac(r, d), '=', frac(BLANK, d)],
+                spoken: `${w} שְׁלֵמִים וְ-${r} חֲלָקִים מִתּוֹךְ ${d}. כַּמָּה חֲלָקִים מִתּוֹךְ ${d}?`,
+                type: 'input', answer: n,
+                hint: `💡 כָּל שָׁלֵם = ${L(`${d}/${d}`)}, כְּלוֹמַר ${L(d)} חֲלָקִים.<br>${L(w)} שְׁלֵמִים = ${L(`${w} × ${d}`)} חֲלָקִים, וְעוֹד ${L(r)}.<br>${piesSvg(n, d)}`,
+                solution: [L(`${w} × ${d} = ${w * d}`), L(`${w * d} + ${r} = ${n}`), `${L(w)} ${L(`${r}/${d}`)} = ${L(`${n}/${d}`)}`],
+                diagnose: v => v === w + r ? `כָּל שָׁלֵם הוּא ${L(d)} חֲלָקִים – לֹא חֵלֶק אֶחָד.` : v === r ? `שָׁכַחְתְּ אֶת הַ${w === 1 ? 'שָׁלֵם' : 'שְׁלֵמִים'}: גַּם ${w === 1 ? 'הוּא' : 'הֵם'} חֲלָקִים!` : null
+            };
+        }
+        if (kind === 'compareBench') {
+            // comparing pages: 3/8 ? 7/10 (via ½), 5/3 ? 8/9 (via 1), 3/3 ? 7/7
+            const mode = pick(['half', 'one', 'equalOne']);
+            let a, b;
+            if (mode === 'half') {
+                const d1 = randInt(5, 12); let d2; do { d2 = randInt(5, 12); } while (d2 === d1);
+                a = [randInt(1, Math.ceil(d1 / 2) - 1), d1];
+                b = [randInt(Math.floor(d2 / 2) + 1, d2 - 1), d2];
+            } else if (mode === 'one') {
+                const d1 = randInt(2, 9); let d2; do { d2 = randInt(3, 11); } while (d2 === d1);
+                a = [randInt(d1 + 1, 2 * d1), d1];
+                b = [randInt(1, d2 - 1), d2];
+                if (a[0] === b[0]) b[0] = b[0] > 1 ? b[0] - 1 : b[0];
+            } else {
+                const d1 = randInt(2, 9); let d2; do { d2 = randInt(2, 9); } while (d2 === d1);
+                a = [d1, d1]; b = [d2, d2];
+            }
+            if (Math.random() < 0.5) [a, b] = [b, a];
+            const va = a[0] / a[1], vb = b[0] / b[1];
+            const ans = va > vb ? '>' : va < vb ? '<' : '=';
+            const how = { half: 'חֲצִי', one: '1 (שָׁלֵם)', equalOne: '1 (שָׁלֵם)' }[mode];
+            return {
+                question: 'אֵיזֶה סִימָן מַתְאִים? רֶמֶז: הַשְׁוִי כָּל שֶׁבֶר לְ"עֹגֶן" – חֲצִי אוֹ שָׁלֵם.',
+                math: [frac(a[0], a[1]), BLANK, frac(b[0], b[1])],
+                spoken: `מָה גָּדוֹל יוֹתֵר: ${a[0]} חֲלָקִים מִתּוֹךְ ${a[1]}, אוֹ ${b[0]} חֲלָקִים מִתּוֹךְ ${b[1]}?`,
+                type: 'options', optionsLtr: true, options: ['>', '<', '='], answer: ans,
+                hint: `💡 <strong>הַשְׁוִי כָּל שֶׁבֶר לְ${how}:</strong><br>` + (mode === 'half'
+                    ? `${L(`${a[0]}/${a[1]}`)}: חֲצִי מִ-${L(a[1])} הוּא ${halfTxt(a[1])}. ${L(`${b[0]}/${b[1]}`)}: חֲצִי מִ-${L(b[1])} הוּא ${halfTxt(b[1])}.<br>מִי מֵהֶם קָטָן מֵחֲצִי וּמִי גָּדוֹל מֵחֲצִי?`
+                    : 'מוֹנֶה גָּדוֹל מֵהַמְּכַנֶּה = יוֹתֵר מִשָּׁלֵם. מוֹנֶה קָטָן מֵהַמְּכַנֶּה = פָּחוֹת מִשָּׁלֵם. מוֹנֶה שָׁוֶה לַמְּכַנֶּה = בְּדִיּוּק שָׁלֵם.'),
+                solution: [mode === 'equalOne' ? `${L(`${a[0]}/${a[1]}`)} = 1 וְגַם ${L(`${b[0]}/${b[1]}`)} = 1` : `${L(`${(va < vb ? a : b).join('/')}`)} ${mode === 'half' ? 'קָטָן מֵחֲצִי' : 'קָטָן מִ-1'}, ${L(`${(va < vb ? b : a).join('/')}`)} ${mode === 'half' ? 'גָּדוֹל מֵחֲצִי' : 'גָּדוֹל מִ-1'}.`, L(`${a[0]}/${a[1]} ${ans} ${b[0]}/${b[1]}`)],
+                diagnose: v => (mode === 'equalOne' && v !== '=') ? 'כְּשֶׁהַמּוֹנֶה שָׁוֶה לַמְּכַנֶּה – הַשֶּׁבֶר הוּא בְּדִיּוּק שָׁלֵם, לֹא מְשַׁנֶּה מָה הַמִּסְפָּרִים.'
+                    : (mode !== 'equalOne' && v === (a[0] > b[0] ? '>' : '<') && v !== ans) ? 'הִשְׁוֵית רַק מוֹנִים – אֲבָל הַמְּכַנִּים שׁוֹנִים! הַשְׁוִי כָּל שֶׁבֶר ל' + how + '.' : null
+            };
+        }
+        if (kind === 'reason') {
+            // comparing page: pick the right "נימוק"
+            const R = {
+                sameD: 'אוֹתוֹ מְכַנֶּה – הַמּוֹנֶה הַגָּדוֹל יוֹתֵר נוֹתֵן שֶׁבֶר גָּדוֹל יוֹתֵר',
+                sameN: 'אוֹתוֹ מוֹנֶה – כְּשֶׁהַמְּכַנֶּה קָטָן יוֹתֵר, הַחֲלָקִים גְּדוֹלִים יוֹתֵר',
+                bothOne: 'בִּשְׁנֵי הַשְּׁבָרִים הַמּוֹנֶה שָׁוֶה לַמְּכַנֶּה – שְׁנֵיהֶם שָׁלֵם',
+                oneSide: 'שֶׁבֶר אֶחָד גָּדוֹל מִ-1 וְהַשֵּׁנִי קָטָן מִ-1',
+                halfSide: 'שֶׁבֶר אֶחָד קָטָן מֵחֲצִי וְהַשֵּׁנִי גָּדוֹל מֵחֲצִי'
+            };
+            const key = pick(Object.keys(R));
+            let a, b;
+            if (key === 'sameD') { const d = randInt(4, 11); let n1 = randInt(1, d - 1), n2; do { n2 = randInt(1, d - 1); } while (n2 === n1); a = [n1, d]; b = [n2, d]; }
+            else if (key === 'sameN') { const n = randInt(1, 5); const d1 = randInt(n + 1, 11); let d2; do { d2 = randInt(n + 1, 11); } while (d2 === d1); a = [n, d1]; b = [n, d2]; }
+            else if (key === 'bothOne') { const d1 = randInt(2, 9); let d2; do { d2 = randInt(2, 9); } while (d2 === d1); a = [d1, d1]; b = [d2, d2]; }
+            else if (key === 'oneSide') {
+                let d1, d2, n1, n2;
+                do { d1 = randInt(2, 9); d2 = randInt(3, 11); n1 = randInt(d1 + 1, 2 * d1); n2 = randInt(1, d2 - 1); } while (d1 === d2 || n1 === n2);
+                a = [n1, d1]; b = [n2, d2];
+            } else {
+                let d1, d2, n1, n2;
+                do { d1 = randInt(5, 12); d2 = randInt(5, 12); n1 = randInt(1, Math.ceil(d1 / 2) - 1); n2 = randInt(Math.floor(d2 / 2) + 1, d2 - 1); } while (d1 === d2 || n1 === n2);
+                a = [n1, d1]; b = [n2, d2];
+            }
+            if (Math.random() < 0.5) [a, b] = [b, a];
+            const va = a[0] / a[1], vb = b[0] / b[1];
+            const sign = va > vb ? '>' : va < vb ? '<' : '=';
+            return {
+                question: 'הַסִּימָן כְּבָר נָכוֹן. בַּחֲרִי אֶת הַנִּמּוּק הַמַּתְאִים:',
+                math: [frac(a[0], a[1]), sign, frac(b[0], b[1])],
+                spoken: 'הַסִּימָן נָכוֹן. לָמָּה? בַּחֲרִי נִמּוּק.',
+                // only offer reasons that are false for this pair, so exactly one answer fits
+                type: 'options', options: [R[key], ...shuffle(Object.keys(R).filter(k => k !== key && !reasonHolds(k, a, b)).map(k => R[k])).slice(0, 3)], answer: R[key],
+                hint: '💡 <strong>בִּדְקִי בַּסֵּדֶר הַזֶּה:</strong><br>1. הַמְּכַנִּים שָׁוִים? 2. הַמּוֹנִים שָׁוִים? 3. מוֹנֶה שָׁוֶה לַמְּכַנֶּה (שָׁלֵם)?<br>4. מִישֶׁהוּ גָּדוֹל מִ-1? 5. מִישֶׁהוּ קָטָן מֵחֲצִי וּמִישֶׁהוּ גָּדוֹל מֵחֲצִי?',
+                solution: [L(`${a[0]}/${a[1]} ${sign} ${b[0]}/${b[1]}`), `הַנִּמּוּק: ${R[key]}.`]
+            };
+        }
         // 'partOf' – a fraction of an amount
-        const d = pick([2, 3, 4, 5]), n = randInt(1, d - 1), k = randInt(2, 6), total = d * k;
+        const d = pick([3, 4, 5]), n = randInt(2, d - 1), k = randInt(2, 4), total = d * k;
+        const shape = pick(OBJ_SHAPES);
         return {
-            question: `בַּמַּחְסָן יֵשׁ ${total} גְּבִישִׁים. ${n}/${d} מֵהֶם כְּחֻלִּים. כַּמָּה גְּבִישִׁים כְּחֻלִּים?`,
-            math: [frac(n, d), 'מִתּוֹךְ', total, '=', BLANK], mathRtl: true,
-            spoken: `${n} חֲלָקִים מִתּוֹךְ ${d}, שֶׁל ${total} גְּבִישִׁים. כַּמָּה זֶה?`,
+            question: `${n}/${d} מִ-${total} הַ${shape.he} צְבוּעִים בְּסָגֹל. כַּמָּה ${shape.he} צְבוּעִים?`,
+            svg: objectsSvg(total, shape.key),
+            spoken: `${n} חֲלָקִים מִתּוֹךְ ${d}, שֶׁל ${total}. כַּמָּה זֶה?`,
             type: 'input', answer: n * k,
-            hint: `💡 <strong>חֵלֶק מִכַּמּוּת:</strong><br>1. חַלְּקִי אֶת ${L(total)} לְ-${L(d)} קְבוּצוֹת שָׁווֹת.<br>2. קְחִי ${L(n)} קְבוּצוֹת.`,
+            hint: `💡 <strong>חֵלֶק מִכַּמּוּת:</strong><br>1. חַלְּקִי אֶת ${L(total)} לְ-${L(d)} קְבוּצוֹת שָׁווֹת.<br>2. קְחִי ${L(n)} קְבוּצוֹת.<br>${objectsSvg(total, shape.key, d, n)}`,
             solution: [`1. ${L(`${total} : ${d} = ${k}`)} בְּכָל קְבוּצָה`, `2. ${L(`${k} × ${n} = ${n * k}`)}`],
             diagnose: v => (v === k && n > 1) ? `זוֹ קְבוּצָה אַחַת. צָרִיךְ ${L(n)} קְבוּצוֹת.` : null
         };
@@ -2010,6 +2159,58 @@ function fracBarSvg(n, d, width = 260) {
         <defs><linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
         ${cells}
     </svg>`;
+}
+
+const halfTxt = d => d % 2 ? `בֵּין ${L((d - 1) / 2)} לְ-${L((d + 1) / 2)}` : L(d / 2);
+function reasonHolds(key, a, b) {
+    const [n1, d1] = a, [n2, d2] = b, v1 = n1 / d1, v2 = n2 / d2;
+    if (key === 'sameD') return d1 === d2 && n1 !== n2;
+    if (key === 'sameN') return n1 === n2 && d1 !== d2;
+    if (key === 'bothOne') return n1 === d1 && n2 === d2;
+    if (key === 'oneSide') return (v1 > 1 && v2 < 1) || (v2 > 1 && v1 < 1);
+    return (v1 < 0.5 && v2 > 0.5) || (v2 < 0.5 && v1 > 0.5);
+}
+const OBJ_SHAPES = [
+    { key: 'star', he: 'כּוֹכָבִים' }, { key: 'tri', he: 'מְשֻׁלָּשִׁים' },
+    { key: 'circle', he: 'עִגּוּלִים' }, { key: 'ball', he: 'גֻּלּוֹת' }, { key: 'diamond', he: 'מְעֻיָּנִים' }
+];
+// total objects; with groups>0 they are laid out in `groups` rows and the first `colored` rows are painted
+function objectsSvg(total, shape, groups = 0, colored = 0) {
+    const perRow = groups ? total / groups : Math.min(6, Math.ceil(total / Math.ceil(total / 6)));
+    const rows = Math.ceil(total / perRow), cell = 40, padX = 16, padY = 10;
+    const W = perRow * cell + padX * 2, H = rows * cell + padY * 2;
+    const draw = (cx, cy, on) => {
+        const fill = on ? '#a855f7' : 'none', stroke = on ? '#e9d5ff' : '#e2e8f0';
+        if (shape === 'star') { const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 6.5 : 15, a = Math.PI / 5 * i - Math.PI / 2; pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`); } return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`; }
+        if (shape === 'tri') return `<polygon points="${cx},${cy - 14} ${cx + 14},${cy + 11} ${cx - 14},${cy + 11}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+        if (shape === 'diamond') return `<polygon points="${cx - 15},${cy + 9} ${cx - 4},${cy - 9} ${cx + 15},${cy - 9} ${cx + 4},${cy + 9}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+        if (shape === 'ball') return `<circle cx="${cx}" cy="${cy}" r="13" fill="${on ? '#a855f7' : '#94a3b8'}" stroke="${stroke}" stroke-width="2"/><circle cx="${cx - 4}" cy="${cy - 4}" r="4" fill="#fff" opacity=".6"/>`;
+        return `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    };
+    let out = '';
+    for (let i = 0; i < total; i++) {
+        const r = Math.floor(i / perRow), c = i % perRow, on = groups && r < colored;
+        out += `<g class="fill-in" style="transform-box:fill-box; transform-origin:50% 50%; animation-delay:${(i * 0.04).toFixed(2)}s">${draw(padX + c * cell + cell / 2, padY + r * cell + cell / 2, on)}</g>`;
+    }
+    if (groups) for (let r = 1; r < rows; r++) out += `<line x1="8" y1="${padY + r * cell}" x2="${W - 8}" y2="${padY + r * cell}" stroke="rgba(56,189,248,.5)" stroke-dasharray="4 4"/>`;
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr; background:#090d16; border-radius:12px; border:1px solid #38bdf8; max-width:100%;">${out}</svg>`;
+}
+// n parts of size 1/d, drawn as whole circles (each circle = a whole)
+function piesSvg(n, d, big = false) {
+    const count = Math.max(1, Math.ceil(n / d)), R = big ? 40 : 30, gap = 14, W = count * (2 * R + gap) + gap, H = 2 * R + 20;
+    let out = '';
+    for (let j = 0; j < count; j++) {
+        const cx = gap + R + j * (2 * R + gap), cy = H / 2, filled = Math.max(0, Math.min(d, n - j * d));
+        for (let k = 0; k < d; k++) {
+            const a0 = -Math.PI / 2 + 2 * Math.PI * k / d, a1 = -Math.PI / 2 + 2 * Math.PI * (k + 1) / d;
+            const on = k < filled, fill = on ? 'url(#pg)' : 'rgba(255,255,255,.05)';
+            if (d === 1) { out += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${fill}" stroke="#38bdf8" stroke-width="2"/>`; continue; }
+            const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0), x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+            out += `<path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${R} ${R} 0 ${d === 1 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${fill}" stroke="#38bdf8" stroke-width="2" class="${on ? 'fill-in' : ''}" style="transform-box:view-box; transform-origin:${cx}px ${cy}px; animation-delay:${((j * d + k) * 0.06).toFixed(2)}s"/>`;
+        }
+    }
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr; max-width:100%;">
+        <defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>${out}</svg>`;
 }
 
 function fracLineSvg(n, d) {
