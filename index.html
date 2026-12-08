@@ -739,6 +739,7 @@
     </div>
 </div>
 
+<script src="tts-he.js"></script>
 <script>
 'use strict';
 // =====================================================================
@@ -951,6 +952,13 @@ if ('speechSynthesis' in window) {
 function toSpeech(text) {
     return String(text)
         .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/(\d{1,2}):00/g, '$1')                          // 10:00 → 10 (not "10 divided by 00")
+        .replace(/(\d+)\s*\/\s*(\d+)/g, '$1 חֲלָקִים מִתּוֹךְ $2')     // 3/4 → 3 parts out of 4
+        .replace(/ס["״]מ/g, 'סֶנְטִימֶטֶר')
+        .replace(/(\d)\s*מ['׳]/g, '$1 מֶטֶר')
+        .replace(/ש["״]ח/g, 'שְׁקָלִים')
+        .replace(/°/g, ' מַעֲלוֹת')
         .replace(/(\d),(\d{3})/g, '$1$2')
         .replace(/×/g, ' כָּפוּל ')
         .replace(/(\d|\))\s*:\s*(\d|\()/g, '$1 לְחַלֵּק לְ $2')
@@ -965,7 +973,8 @@ function toSpeech(text) {
 function speak(text) {
     if (!soundEnabled || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(toSpeech(text));
+    // the engine hears phonetic niqqud; the screen shows none (tts-he.js)
+    const u = new SpeechSynthesisUtterance(window.HeTTS ? HeTTS.phonetic(toSpeech(text)) : toSpeech(text));
     u.lang = 'he-IL';
     if (hebrewVoice) u.voice = hebrewVoice;
     u.rate = 0.9;
