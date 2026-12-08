@@ -152,6 +152,87 @@
     }
     const words = s => strip(s).split(/[\s־]+/).filter(x => /[א-ת]/.test(x));
 
+    // ---------- display: voweled spelling → full spelling (כתיב מלא) ----------
+    // Text written with niqqud uses defective spelling; once the niqqud is hidden, the letters it stood for
+    // must be written: מְעֻיָּנִים → מעוינים, הֻשְׁלַם → הושלם, חֹק → חוק, שָׁוֶה → שווה, מִלָּה → מילה.
+    // Exceptions that the rules can't know (compensatory dagesh, fixed spellings) are listed by their voweled-free form.
+    const PLENE_EXCEPT = {
+        'מתוך': 'מתוך', 'מכל': 'מכל', 'ממנו': 'ממנו', 'ממנה': 'ממנה', 'ממך': 'ממך', 'מכאן': 'מכאן', 'מים': 'מים',
+        'הנה': 'הנה', 'כל': 'כל', 'משה': 'משה', 'לא': 'לא', 'זאת': 'זאת', 'ראש': 'ראש', 'פה': 'פה', 'כה': 'כה',
+        'מלה': 'מילה', 'מלים': 'מילים', 'עכשו': 'עכשיו', 'ועכשו': 'ועכשיו', 'אזנים': 'אוזניים', 'אזני': 'אוזני',
+        'צהרים': 'צהריים', 'נצחון': 'ניצחון', 'שניה': 'שנייה', 'חפשי': 'חופשי', 'וארכו': 'ואורכו', 'שארכי': 'שאורכי',
+        'לוין': 'לוויין', 'הלוין': 'הלוויין', 'הלוינים': 'הלוויינים', 'הקף': 'היקף', 'ההקף': 'ההיקף',
+        'ישאר': 'יישאר', 'יפתח': 'ייפתח', 'ליצב': 'לייצב', 'שיך': 'שייך', 'פרוש': 'פירוש', 'הפרוק': 'הפירוק'
+    };
+    const VOWELS = new Set(['ִ', 'ֵ', 'ֶ', 'ַ', 'ָ', 'ֹ', 'ֻ', 'ֱ', 'ֲ', 'ֳ', 'ׇ']);
+    const HIRIQ = 'ִ';
+    const hasVowel = c => c && c.marks.some(m => VOWELS.has(m));
+    function pleneWord(word) {
+        if (!MARK.test(word)) return word;
+        const plain = strip(word);
+        if (PLENE_EXCEPT[plain]) return PLENE_EXCEPT[plain];
+        const cs = clusters(word).filter(c => /[א-ת]/.test(c.base) || !MARK.test(c.base));
+        const n = cs.length;
+        // prefix letters (וּ, בְּ, הַ, לְ, מִ, שֶׁ, כְּ – up to two) don't start the word's own letters:
+        // a vav/yod right after them is word-initial and isn't doubled (לְיַד → ליד, וּבִיחִידוֹת → וביחידות)
+        // each prefix letter with the vowels it really takes; a second prefix only after ו/ש/כ/מ (וְהַ, שֶׁבְּ, כְּשֶׁ, מֵהַ)
+        const PREFIX_VOWELS = { 'ו': [SHVA, PATAH, TSERE, DAGESH], 'ב': [SHVA, PATAH, HIRIQ], 'כ': [SHVA, PATAH, HIRIQ], 'ל': [SHVA, PATAH, HIRIQ],
+                                'מ': [HIRIQ, TSERE], 'ש': [SEGOL], 'ה': [PATAH] };
+        const NEXT_PREFIX = { 'ו': 'בכלמשה', 'ש': 'בכלה', 'כ': 'ש', 'מ': 'ה' };
+        let prefEnd = 0;
+        while (prefEnd < 2 && prefEnd < n - 2) {
+            const c = cs[prefEnd], ok = PREFIX_VOWELS[c.base] && c.marks.some(x => PREFIX_VOWELS[c.base].includes(x));
+            if (!ok || (prefEnd === 1 && !(NEXT_PREFIX[cs[0].base] || '').includes(c.base))) break;
+            prefEnd++;
+        }
+        const vavSound = k => cs[k] && (cs[k].base === 'ו' || cs[k].marks.includes(QUBUTS) || (cs[k].marks.includes(HOLAM) && cs[k].base !== 'ו'));
+        let out = '';
+        cs.forEach((c, i) => {
+            const prev = cs[i - 1], next = cs[i + 1], m = c.marks;
+            const isLast = i === n - 1;
+            const inner = i > 0 && !isLast && !(prefEnd > 0 && i === prefEnd);
+            if (c.base === 'ו') {
+                const vowelVav = m.includes(HOLAM) || (m.includes(DAGESH) && !hasVowel(c) && !m.includes(SHVA)) || (!m.length);
+                // a consonantal vav in the middle is doubled (אֲוִיר → אוויר, שָׁוֶה → שווה) unless a vav is next to it
+                const ok = inner && !(prev && prev.base === 'ו') && !(next && next.base === 'ו');
+                out += (!vowelVav && ok) ? 'וו' : 'ו';
+                return;
+            }
+            if (c.base === 'י') {
+                const consonant = hasVowel(c) || m.includes(SHVA) || m.includes(DAGESH);
+                // doubled in the middle (קַיָּם → קיים) – but not next to a vav or yod (מְצֻיָּן → מצוין)
+                // and not before a final silent ה (אֵנֶרְגִּיָּה → אנרגיה, בְּעָיָה → בעיה)
+                const finalHe = next && i === n - 2 && next.base === 'ה' && !hasVowel(next);
+                const ok = inner && !vavSound(i - 1) && !(prev && prev.base === 'י') && !(next && 'וי'.includes(next.base)) && !finalHe;
+                out += (consonant && ok) ? 'יי' : 'י';
+                return;
+            }
+            out += c.base;
+            if (m.includes(QUBUTS)) { out += 'ו'; return; }
+            if (m.includes(HOLAM) || m.includes(QAMATS_QATAN) || m.includes(HATAF_QAMATS)) {
+                // no vav before a silent alef (לֹא, רֹאשׁ) or a final ה (פֹּה)
+                const silentNext = next && (next.base === 'א' || (next.base === 'ה' && i === n - 2 && !hasVowel(next)));
+                if (!silentNext && !(next && next.base === 'ו')) out += 'ו';
+                return;
+            }
+            if (m.includes(HIRIQ) && next && next.base !== 'י') {
+                // hiriq gets a yod in an open syllable; not before a closing shva or a final unvoweled letter,
+                // and not in a word-initial ה/מ (הִתְ…, מִתּוֹךְ – the dagesh there swallows a letter)
+                // a shva under a doubled letter (dagesh) is vocal, so the syllable stays open (קִבְּלָה → קיבלה);
+                // a silent alef doesn't take a yod before it (רִאשׁוֹן → ראשון)
+                const closed = (next.marks.includes(SHVA) && !next.marks.includes(DAGESH)) || (i === n - 2 && !hasVowel(next));
+                const silentAlef = next.base === 'א' && !hasVowel(next);
+                const initialHM = i === 0 && 'המ'.includes(c.base);
+                if (!closed && !silentAlef && !initialHM && !isLast) out += 'י';
+            }
+        });
+        return out;
+    }
+    function display(text) {
+        // whole words go to full spelling; any mark left without its letter (a word split by a tag) is dropped
+        return String(text).replace(WORD, w => pleneWord(w)).replace(NIQQUD, '');
+    }
+
     // ---------- display: never show niqqud ----------
     function stripNode(node) {
         if (node.nodeType === 3) {
@@ -159,13 +240,14 @@
             // and the game's strings must keep their niqqud – that is what the speech is built from
             const parent = node.parentNode;
             if (parent && (parent.nodeName === 'SCRIPT' || parent.nodeName === 'STYLE')) return;
-            const t = node.nodeValue, s = strip(t); if (s !== t) node.nodeValue = s; return;
+            const t = node.nodeValue; if (!MARK.test(t)) return;
+            const s = display(t); if (s !== t) node.nodeValue = s; return;
         }
         if (node.nodeType !== 1) return;
         if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
         for (const attr of ['placeholder', 'title', 'alt', 'aria-label']) {
             const v = node.getAttribute && node.getAttribute(attr);
-            if (v && MARK.test(v)) node.setAttribute(attr, strip(v));
+            if (v && MARK.test(v)) node.setAttribute(attr, display(v));
         }
         for (const child of node.childNodes) stripNode(child);
     }
@@ -181,5 +263,5 @@
     }
     if (document.body) startStripping(); else document.addEventListener('DOMContentLoaded', startStripping);
 
-    window.HeTTS = { strip, phonetic, phoneticWord, words, lookup, DICT };
+    window.HeTTS = { strip, display, pleneWord, phonetic, phoneticWord, words, lookup, DICT };
 })();

@@ -951,6 +951,7 @@ if ('speechSynthesis' in window) {
 }
 function toSpeech(text) {
     return String(text)
+        .replace(/<\/?(strong|b|em|u|span)\b[^>]*>/g, '')         // inline tags can sit inside a word (הַ<strong>צְּבוּעִים</strong>)
         .replace(/<[^>]*>/g, ' ')
         .replace(/&nbsp;/g, ' ')
         .replace(/(\d{1,2}):00/g, '$1')                          // 10:00 → 10 (not "10 divided by 00")
@@ -1793,7 +1794,7 @@ const generators = {
                 math: [frac(n, d)],
                 spoken: `בַּשֶּׁבֶר ${n} חֲלָקִים מִתּוֹךְ ${d}, מָה ${name}?`,
                 type: 'input', answer: askTop ? n : d,
-                hint: `💡 <strong>מוֹנֶה</strong> לְמַעְלָה – כַּמָּה חֲלָקִים לוֹקְחִים.<br><strong>מְכַנֶּה</strong> לְמַטָּה – לְכַמָּה חֲלָקִים שָׁוִים חִלַּקְנוּ.<br>טְרִיק: מְ<strong>כַ</strong>נֶּה = <strong>כ</strong>ֻּלָּם, הַשָּׁלֵם.`,
+                hint: `💡 <strong>מוֹנֶה</strong> לְמַעְלָה – כַּמָּה חֲלָקִים לוֹקְחִים.<br><strong>מְכַנֶּה</strong> לְמַטָּה – לְכַמָּה חֲלָקִים שָׁוִים חִלַּקְנוּ.<br>טְרִיק: <strong>מְכַנֶּה</strong> – כְּמוֹ <strong>כֻּלָּם</strong>, הַשָּׁלֵם.`,
                 solution: [`הַמּוֹנֶה הוּא ${L(n)} (לְמַעְלָה), הַמְּכַנֶּה הוּא ${L(d)} (לְמַטָּה).`],
                 diagnose: v => v === (askTop ? d : n) ? `זֶה ${askTop ? 'הַמְּכַנֶּה' : 'הַמּוֹנֶה'}. ${askTop ? 'הַמּוֹנֶה לְמַעְלָה' : 'הַמְּכַנֶּה לְמַטָּה'}!` : null
             };

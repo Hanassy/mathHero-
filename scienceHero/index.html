@@ -849,6 +849,7 @@ if ('speechSynthesis' in window) {
 }
 function toSpeech(text) {
     return String(text)
+        .replace(/<\/?(strong|b|em|u|span)\b[^>]*>/g, '')         // inline tags can sit inside a word (הַ<strong>צְּבוּעִים</strong>)
         .replace(/<[^>]*>/g, ' ')
         .replace(/&nbsp;/g, ' ')
         .replace(/(\d{1,2}):00/g, '$1')                          // 10:00 → 10 (not "10 divided by 00")
