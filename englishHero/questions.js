@@ -227,7 +227,7 @@
                 if (Math.random() < 0.6) {
                     const v = pick(VOWELS);
                     return {
-                        q: 'אֵיזוֹ מֵהָאוֹתִיּוֹת הִיא אוֹת תְּנוּעָה (vowel)?',
+                        q: 'אֵיזוֹ מֵהָאוֹתִיּוֹת הִיא אוֹת תְּנוּעָה?',
                         options: [v, ...sample(consonants, 3)], ltr: true, say: v, sayAfter: true,
                         hint: VOWEL_TIP,
                         explain: `${word(v)} הִיא אוֹת תְּנוּעָה – אַחַת מֵ-${word('a e i o u')}.`
