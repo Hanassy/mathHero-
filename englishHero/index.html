@@ -1042,6 +1042,7 @@ const topics = {
     vocab:     { name: 'מִלִּים וְתִרְגּוּם', icon: '📖', focus: 1.5, start: 0 },
     reading:   { name: 'קְרִיאַת מִלִּים', icon: '👀', focus: 1.2, start: 0 },
     sentences: { name: 'מִשְׁפָּט וּתְמוּנָה', icon: '🖼️', focus: 1.3, start: 0 },
+    vowels:    { name: 'אוֹתִיּוֹת תְּנוּעָה aeiou', icon: '🅰️', focus: 1.3, start: 0 },
     numbers:   { name: 'מִסְפָּרִים 1-10', icon: '🔢', focus: 0.9, start: 0 }
 };
 function freshState() {
@@ -1121,11 +1122,11 @@ function buildMission(topic, lv) {
     const m = {
         id, type, question: q.q, hint: q.hint || '💡 קראי שוב את השאלה לאט, ונסי לפסול תשובות שבטוח לא נכונות.',
         svg: q.svg ? BODY_SVGS[q.svg]() : (q.pic || null), level: q.lv,
-        say: q.say || null, sayAfter: !!q.sayAfter, listen: !!q.listen, optionsLtr: !!q.ltr, picOptions: !!q.picOptions
+        say: q.say || null, sayAfter: !!q.sayAfter, listen: !!q.listen, optionsLtr: !!q.ltr, picOptions: !!q.picOptions, keepOrder: !!q.keepOrder
     };
     if (type === 'options') {
-        m.answer = q.options[0];
-        m.options = shuffle(q.options);
+        m.answer = q.answer !== undefined ? q.answer : q.options[0];
+        m.options = q.keepOrder ? q.options.slice() : shuffle(q.options);   // a e i o u stay in order
         if (q.options.length === 2 && q.options.includes('נכון')) m.options = ['נכון', 'לא נכון'];
         m.diagnose = v => (q.wrong && q.wrong[v]) || null;
         m.solution = [`הַתְּשׁוּבָה: <strong>${m.answer}</strong>`, q.explain];
@@ -1410,6 +1411,8 @@ function loadQuestionUI() {
         $('submit-btn').style.display = 'none';
         const grid = document.createElement('div');
         grid.className = 'options-grid';
+        // letters that have an order (a e i o u) read left to right, in one row
+        if (currentMission.keepOrder) { grid.style.direction = 'ltr'; grid.style.gridTemplateColumns = `repeat(${currentMission.options.length}, 1fr)`; }
         currentMission.options.forEach((opt, i) => {
             const btn = document.createElement('button');
             btn.className = 'option-btn' + (currentMission.optionsLtr ? ' ltr-opt' : '') + (currentMission.picOptions ? ' pic-opt' : '');

@@ -5,7 +5,7 @@
  *  כדי להוסיף מילה פשוט מוסיפים שורה לרשימה המתאימה.
  *
  *  כל נושא הוא פונקציה שמקבלת רמה (1 קל · 2 בינוני · 3 מאתגר) ומחזירה שאלה:
- *  q – השאלה · options – התשובה הנכונה ראשונה · ltr – התשובות באנגלית
+ *  q – השאלה · options – התשובה הנכונה ראשונה (או answer מפורש, ו-keepOrder כדי לא לערבב) · ltr – התשובות באנגלית
  *  say – מילה/משפט שהמשחק מקריא באנגלית · pic – ציור (אימוג'י) · hint / explain – רמז והסבר
  */
 (function () {
@@ -50,8 +50,21 @@
     const SOUND_SETS = [['pen', 'pan', 'pin'], ['bag', 'bug', 'big'], ['hat', 'hot', 'hut'], ['bed', 'bad', 'bud'],
                         ['sit', 'sat', 'set'], ['cat', 'cut', 'cot'], ['ten', 'tan', 'tin'], ['dog', 'dig', 'dug']];
 
+    // ---------- אותיות תנועה aeiou: מילים עם תנועה אחת, מתוך המילים שנלמדו ----------
+    const VOWELS = ['a', 'e', 'i', 'o', 'u'];
+    const VOWEL_WORDS = [
+        ['cat', '🐱'], ['hat', '🎩'], ['bag', '👜'], ['man', '👨'], ['hand', '✋'], ['sad', '😢'], ['panda', null],
+        ['hen', '🐔'], ['pen', '🖊️'], ['bed', '🛏️'], ['egg', '🥚'],
+        ['sit', '🪑'], ['gift', '🎁'], ['fish', '🐟'],
+        ['dog', '🐶'],
+        ['sun', '☀️'], ['run', '🏃'], ['jump', '🤸'], ['up', '⬆️']
+    ].filter(([w]) => w.split('').filter(ch => VOWELS.includes(ch)).length === 1);   // exactly one vowel
+    const vowelOf = w => w.split('').find(ch => VOWELS.includes(ch));
+    const VOWEL_HE = { a: 'אַ (כְּמוֹ cat)', e: 'אֶ (כְּמוֹ pen)', i: 'אִי קְצָרָה (כְּמוֹ sit)', o: 'אוֹ (כְּמוֹ dog)', u: 'אַ קְצָרָה (כְּמוֹ sun)' };
+    const VOWEL_TIP = '💡 <strong>אוֹתִיּוֹת הַתְּנוּעָה</strong> בְּאַנְגְּלִית הֵן חָמֵשׁ: <strong>a e i o u</strong>.<br>כָּל שְׁאָר הָאוֹתִיּוֹת הֵן עִיצוּרִים.';
+
     // ---------- מספרים ----------
-    const NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    const NUM =['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
     const COUNT_PICS = ['🍌', '⚽', '🎈', '🐟', '🥚', '🎁', '🐱', '⭐'];
 
     // ---------- משפטים ----------
@@ -204,6 +217,64 @@
                 options: [right, ...opts], ltr: true,
                 hint: `💡 <strong>has</strong> = יֵשׁ לוֹ / יֵשׁ לָהּ.<br>קֹדֶם בִּדְקִי <strong>מִי</strong> בַּתְּמוּנָה (${sp}), וְאַחַר כָּךְ <strong>מָה</strong> יֵשׁ לוֹ (${op}).`,
                 explain: `${sp} + ${op} = ${word(right)}`
+            };
+        },
+
+        // ===================== אותיות תנועה aeiou =====================
+        vowels(lv) {
+            const consonants = LEARNED.map(x => x.toLowerCase()).filter(x => !VOWELS.includes(x));
+            if (lv === 1) {
+                if (Math.random() < 0.6) {
+                    const v = pick(VOWELS);
+                    return {
+                        q: 'אֵיזוֹ מֵהָאוֹתִיּוֹת הִיא אוֹת תְּנוּעָה (vowel)?',
+                        options: [v, ...sample(consonants, 3)], ltr: true, say: v, sayAfter: true,
+                        hint: VOWEL_TIP,
+                        explain: `${word(v)} הִיא אוֹת תְּנוּעָה – אַחַת מֵ-${word('a e i o u')}.`
+                    };
+                }
+                const c = pick(consonants);
+                return {
+                    q: 'אֵיזוֹ אוֹת הִיא לֹא אוֹת תְּנוּעָה?',
+                    options: [c, ...sample(VOWELS, 3)], ltr: true, say: c, sayAfter: true,
+                    hint: VOWEL_TIP + '<br>מְחַפְּשִׂים אֶת הָאוֹת שֶׁ<strong>לֹא</strong> בָּרְשִׁימָה.',
+                    explain: `${word(c)} הִיא עִיצוּר. אוֹתִיּוֹת הַתְּנוּעָה הֵן ${word('a e i o u')}.`
+                };
+            }
+            if (lv === 2) {
+                // the missing vowel, with a picture and the word read aloud
+                const [w, pic] = pick(VOWEL_WORDS.filter(x => x[1]));
+                const v = vowelOf(w), gap = w.replace(v, '_');
+                return {
+                    q: 'אֵיזוֹ אוֹת תְּנוּעָה חֲסֵרָה בַּמִּלָּה?',
+                    pic: big(`${pic}<div>${word(gap)}</div>`), say: w,
+                    options: [...VOWELS], answer: v, ltr: true, keepOrder: true,
+                    hint: `💡 לַחְצִי עַל 🔊 וְהַקְשִׁיבִי לַצְּלִיל בָּאֶמְצַע.<br>a = ${VOWEL_HE.a} · e = ${VOWEL_HE.e} · i = ${VOWEL_HE.i} · o = ${VOWEL_HE.o} · u = ${VOWEL_HE.u}`,
+                    explain: `${pic} ${word(w)} – הַתְּנוּעָה הִיא ${word(v)}, ${VOWEL_HE[v]}.`
+                };
+            }
+            if (Math.random() < 0.5) {
+                // listening only – no picture
+                const [w] = pick(VOWEL_WORDS);
+                const v = vowelOf(w), gap = w.replace(v, '_');
+                return {
+                    q: 'הַקְשִׁיבִי 🔊 – אֵיזוֹ אוֹת תְּנוּעָה חֲסֵרָה?',
+                    pic: big(word(gap)), say: w, listen: true,
+                    options: [...VOWELS], answer: v, ltr: true, keepOrder: true,
+                    hint: `💡 הַקְשִׁיבִי שׁוּב לַמִּלָּה וְהִתְרַכְּזִי בַּתְּנוּעָה.<br>a = ${VOWEL_HE.a} · e = ${VOWEL_HE.e} · i = ${VOWEL_HE.i} · o = ${VOWEL_HE.o} · u = ${VOWEL_HE.u}`,
+                    explain: `${word(w)} – הַתְּנוּעָה הִיא ${word(v)}.`
+                };
+            }
+            // which word has the vowel …?  (each option has a different vowel, so exactly one fits)
+            const vs = sample(VOWELS.filter(v => VOWEL_WORDS.some(x => vowelOf(x[0]) === v)), 4);
+            const target = vs[0];
+            const opts = vs.map(v => pick(VOWEL_WORDS.filter(x => vowelOf(x[0]) === v))[0]);
+            return {
+                q: `בְּאֵיזוֹ מִלָּה יֵשׁ אֶת אוֹת הַתְּנוּעָה ${target}?`,
+                pic: big(word(target)),
+                options: opts, ltr: true,
+                hint: `💡 קִרְאִי כָּל מִלָּה וְחַפְּשִׂי בָּהּ אֶת הָאוֹת ${word(target)}.<br>${word(target)} = ${VOWEL_HE[target]}`,
+                explain: `${word(opts[0])} – יֵשׁ בָּהּ ${word(target)}.`
             };
         },
 
